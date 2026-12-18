@@ -21,7 +21,7 @@ const UPSTREAM: &str = "stevemakeseverything/PiLight-site";
 /// InDesignr Laser's own build on top of PiLight's version: raise it for every release made from the same PiLight
 /// version (scripts/indesignr-release.ps1 does), set it back to 1 when PiLight's version changes. Tags read
 /// "v<PiLight version>-ind.<build>".
-pub const IND_BUILD: u64 = 1;
+pub const IND_BUILD: u64 = 2;
 
 fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(10)).timeout_read(Duration::from_secs(60)).build()
