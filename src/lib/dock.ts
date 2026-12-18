@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from "react";
 import { t } from "./i18n";
 
-export type PaneId = "layers" | "laser" | "console" | "move" | "job" | "history" | "printcut" | "rotary";
+export type PaneId = "layers" | "laser" | "console" | "move" | "job" | "history" | "printcut" | "rotary" | "indesignr";
 export type Where = "top" | "bottom";
 
 export const PANES: Record<PaneId, { title: string; hint: string }> = {
@@ -16,6 +16,7 @@ export const PANES: Record<PaneId, { title: string; hint: string }> = {
   history: { title: t("History"), hint: t("Jobs you've run and how long they took") },
   printcut: { title: t("Print & Cut"), hint: t("Line up cuts with printed artwork") },
   rotary: { title: t("Rotary"), hint: t("Rotary attachment for cylinders") },
+  indesignr: { title: "InDesignr", hint: "Laser jobs from InDesignr" },
 };
 export const PANE_IDS = Object.keys(PANES) as PaneId[];
 
@@ -28,7 +29,7 @@ export type Drag = { id: PaneId; x: number; y: number; over: Where | null; index
 /** The layout on a first start (and after Reset Panel Layout): the user's own, 2026-12-05, sizes 2026-12-15
  *  (opening on Layers and Laser rather than the tabs they last had in front). */
 export const DEFAULT_LAYOUT: DockLayout = {
-  top: { tabs: ["layers", "console"], active: "layers" },
+  top: { tabs: ["indesignr", "layers", "console"], active: "indesignr" },
   bottom: { tabs: ["laser", "job", "move", "rotary", "history"], active: "laser" },
   floating: [],
   split: 0.82, // the top group gets about four fifths

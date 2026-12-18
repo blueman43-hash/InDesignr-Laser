@@ -34,6 +34,7 @@ import { BoxMaker } from "./ui/BoxMaker";
 import { BarcodeDialog } from "./ui/BarcodeTool";
 import { ShortcutsEditor } from "./ui/ShortcutsEditor";
 import { jobProgress, loadJobs, onJobEnd } from "./lib/jobLog";
+import { initInDesignr } from "./lib/indesignr";
 import { systemFonts } from "./ui/FontPicker";
 import { MachineDialog } from "./ui/MachineDialog";
 import { SetupChecklist } from "./ui/SetupChecklist";
@@ -153,6 +154,8 @@ export default function App() {
     initLibrary();
     loadJobs();
     const unSeries = initSeries();
+    // InDesignr: a job's burn finishing marks it done (src/lib/indesignr.ts)
+    const unInd = initInDesignr();
     // the Virtual Laser window, when open, shows the tabs' virtual lasers
     const unSim = initSimLink(generateNow);
     systemFonts(); // read the installed fonts in the background, ready for the text tool
@@ -291,6 +294,7 @@ export default function App() {
       subs.forEach((p) => p.then((u) => u()));
       dd.then((u) => u());
       unSeries();
+      unInd();
       unEnd();
       unSim();
       unMcp();
@@ -352,12 +356,13 @@ export default function App() {
 
   // window title: PiLight and its version (the user, 2026-12-08); each tab says its file and laser (laser tabs, 2026-12-07)
   useEffect(() => {
-    document.title = "PiLight";
+    // InDesignr's build: its own name, PiLight's version (the PiLight it is built from)
+    document.title = "InDesignr Laser";
     if (!inTauri) return;
     import("@tauri-apps/api/app")
       .then((a) => a.getVersion())
       .then((v) => {
-        const title = v ? `PiLight ${v}` : "PiLight";
+        const title = v ? `InDesignr Laser (PiLight ${v})` : "InDesignr Laser";
         document.title = title;
         return getCurrentWindow().setTitle(title);
       })

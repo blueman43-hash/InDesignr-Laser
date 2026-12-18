@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "PiLight",
+  "productName": "InDesignr Laser",
   "version": "0.29.1",
-  "identifier": "com.stevemakeseverything.pilight",
+  "identifier": "com.indesignr.laser",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "PiLight",
+        "title": "InDesignr Laser",
         "width": 1280,
         "height": 1240,
         "center": true,

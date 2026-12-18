@@ -5,7 +5,7 @@ import { workArea } from "../workArea";
 import { toSub } from "../subLayers";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { api } from "../api";
-import { lbrnPlace, parseLbrn, LB_COLORS, type LbBarcode, type LbProject } from "../lbrn";
+import { lbrnBounds, lbrnPlace, parseLbrn, LB_COLORS, type LbBarcode, type LbProject } from "../lbrn";
 import { BAR_NAMES, defaultBarcode, is2dBarcode } from "./text";
 import { commit, getState, makeLayer, newId, newPageId, resetHistory, setPages, setState, toast } from "../store";
 import type { BarcodeSpec, Doc, ImageItem, Item, Layer, Pt, VectorItem } from "../types";
@@ -161,5 +161,42 @@ export async function importLightBurn(path: string) {
     toast(summary(name, p, added.length, items, at.centered));
   } catch (e) {
     toast(`Could not import ${path.split(/[\\/]/).pop()}: ${e instanceof Error ? e.message : e}`, "error");
+  }
+}
+
+/**
+ * InDesignr: open a laser job's LightBurn file (a gift box's template with the design on it) as the design in
+ * this tab, the tab connected to the laser. Unlike File ▸ Open it reports whether it worked, and it always keeps
+ * LightBurn's place, never re-centering: the design sits on the box's jig spot, drawn in the template, and on a
+ * galvo LightBurn's 0,0 is the field's bottom-left corner, the same as PiLight's work area. A design that
+ * reaches outside this laser's work area is left where it is, with a warning to check the field size.
+ * `replace` skips the "discard" question: the design in front is only the previous job's.
+ */
+export async function openLightBurnJob(path: string, title: string, replace: boolean): Promise<boolean> {
+  try {
+    if (!replace && getState().dirty && getState().doc.items.length && !(await ask("Discard unsaved changes?", { title: "Open Laser Job", kind: "warning" }))) return false;
+    const { name, p } = await read(path);
+    const layers = layersOf(p, []);
+    const { w, h } = workArea(getState().machine);
+    const at = { x: p.mirrorX ? w : 0, y: p.mirrorY ? 0 : h };
+    const b = lbrnBounds(p);
+    const eps = 0.01;
+    const outside = isFinite(b.minX) && (b.minX + at.x < -eps || b.maxX + at.x > w + eps || b.minY + at.y < -eps || b.maxY + at.y > h + eps);
+    if (outside) p.warnings.push(`it reaches outside this laser's ${Math.round(w)} × ${Math.round(h)} mm work area; check the field size in Laser Settings is the same as LightBurn's`);
+    const items = await itemsOf(p, layers, at);
+    if (!items.length) {
+      toast(`${name} has nothing to burn. ${p.warnings.join(" · ")}`, "error");
+      return false;
+    }
+    const doc: Doc = { layers: [...layers.values()], items };
+    resetHistory();
+    clearAutosave();
+    setPages([{ id: newPageId(), name: title, doc }], "");
+    setState({ projectPath: null, dirty: false, series: { kind: "idle" } });
+    if (p.warnings.length) toast(`${title}: ${p.warnings.join(" · ")}`, "error");
+    return true;
+  } catch (e) {
+    toast(`Could not open ${path.split(/[\\/]/).pop()}: ${e instanceof Error ? e.message : e}`, "error");
+    return false;
   }
 }

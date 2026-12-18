@@ -13,6 +13,7 @@ import { api } from "../lib/api";
 import { t } from "../lib/i18n";
 import { useStore } from "../lib/store";
 import { LayersPanel } from "./LayersPanel";
+import { InDesignrPane } from "./InDesignrPane";
 import { ConsolePane, HistoryPane, JobPane, LaserPane, MovePane, PrintCutPane, RotaryPane } from "./LaserPanel";
 
 const CONTENT: Record<PaneId, () => ReactNode> = {
@@ -24,6 +25,7 @@ const CONTENT: Record<PaneId, () => ReactNode> = {
   history: () => <HistoryPane />,
   printcut: () => <PrintCutPane />,
   rotary: () => <RotaryPane />,
+  indesignr: () => <InDesignrPane />,
 };
 
 /** Which dock half (and tab slot) is under the pointer, ignoring floating panes and the drag ghost. */

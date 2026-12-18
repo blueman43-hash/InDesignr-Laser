@@ -70,6 +70,17 @@ export interface Prefs {
   showImageAdjustments: boolean;
   /** turn color pictures gray when they're loaded (shown and saved that way); the laser engraves gray either way */
   grayImports: boolean;
+  // InDesignr: the workshop's laser queue (src/lib/indesignr.ts)
+  /** the InDesignr address the laser jobs come from */
+  indesignrUrl: string;
+  /** the laser key made in InDesignr, Settings › Laser */
+  indesignrKey: string;
+  /** this laser's name, shown on a job it is working on ("Fiber 1") */
+  laserName: string;
+  /** who is at the laser, shown beside the laser's name */
+  workerName: string;
+  /** what the laser was last set up for (a gift box), so a change asks the operator to set the jig and focus */
+  indesignrLastSetup: string;
 }
 
 /** How PiLight comes: the user's own settings, 2026-12-15 (not their two shortcuts; speedTime stays "auto", the same
@@ -92,7 +103,7 @@ export const DEFAULT_PREFS: Prefs = {
   lightburnKeys: false,
   welcomeEveryLaunch: false,
   autoConnect: false,
-  checkUpdatesOnStart: true,
+  checkUpdatesOnStart: false, // InDesignr's build: PiLight's own updates would replace it
   mcpEnabled: false,
   mcpAllowMotion: false,
   showGrid: true,
@@ -108,6 +119,11 @@ export const DEFAULT_PREFS: Prefs = {
   centerAnchorOnImport: true,
   showImageAdjustments: true,
   grayImports: true,
+  indesignrUrl: "https://indesignr.com",
+  indesignrKey: "",
+  laserName: "",
+  workerName: "",
+  indesignrLastSetup: "",
 };
 
 const KEY = "pilight.prefs";

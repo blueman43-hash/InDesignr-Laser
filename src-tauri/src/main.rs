@@ -21,6 +21,7 @@ mod session;
 mod connect;
 mod mcp;
 mod updater;
+mod indesignr;
 mod device_index;
 mod net_camera;
 
@@ -1520,6 +1521,11 @@ fn main() {
             mcp::mcp_config,
             mcp::mcp_reply,
             updater::update_check,
+            indesignr::ind_jobs,
+            indesignr::ind_claim,
+            indesignr::ind_finish,
+            indesignr::ind_file,
+            indesignr::ind_bench,
             updater::update_install,
             updater::update_failed,
             galvo_cal_cmd::galvo_cal_card,
