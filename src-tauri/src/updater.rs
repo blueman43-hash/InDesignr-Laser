@@ -1,4 +1,4 @@
-﻿//! Updates: PiLight checks the latest release on its public website repo, and installs it on the
+//! Updates: PiLight checks the latest release on its public website repo, and installs it on the
 //! user's say-so: the Mac app is swapped for the one in the release's DMG and restarted; on Windows the
 //! release's setup program runs. On Linux it says one is out and the release page has the packages.
 
@@ -42,13 +42,13 @@ fn github(url: &str, accept: &str) -> R<ureq::Response> {
         })
 }
 
-/// "v0.5.0" / "0.5.0" â†’ (0, 5, 0)
+/// "v0.5.0" / "0.5.0" → (0, 5, 0)
 fn semver(v: &str) -> (u64, u64, u64) {
     let mut n = v.trim().trim_start_matches('v').split(|c: char| c == '.' || c == '-').map(|p| p.parse().unwrap_or(0));
     (n.next().unwrap_or(0), n.next().unwrap_or(0), n.next().unwrap_or(0))
 }
 
-/// "v0.29.1-ind.3" â†’ (0, 29, 1, 3); a plain PiLight version is build 0
+/// "v0.29.1-ind.3" → (0, 29, 1, 3); a plain PiLight version is build 0
 fn ind_version(v: &str) -> (u64, u64, u64, u64) {
     let (a, b, c) = semver(v);
     let build = v.split("-ind.").nth(1).and_then(|t| t.trim().parse().ok()).unwrap_or(0);
@@ -196,7 +196,7 @@ pub async fn update_install(app: AppHandle, asset_id: u64, name: String) -> R<()
 #[cfg(target_os = "macos")]
 fn hand_over(app: &AppHandle, dmg: &std::path::Path) -> R<()> {
     use std::process::Command;
-    // the running app: â€¦/PiLight.app/Contents/MacOS/pilight
+    // the running app: …/PiLight.app/Contents/MacOS/pilight
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let bundle = exe.ancestors().nth(3).map(PathBuf::from).filter(|b| b.extension().is_some_and(|e| e == "app"));
     let bundle = bundle.ok_or("Only an installed PiLight.app can update itself.")?;

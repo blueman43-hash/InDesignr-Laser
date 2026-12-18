@@ -36,7 +36,11 @@ $build = if ($last) { $last + 1 } else { 1 }
 $tag = "v$ver-ind.$build"
 Step "Making $tag"
 $up = "src-tauri\src\updater.rs"
-(Get-Content $up -Raw) -replace "pub const IND_BUILD: u64 = \d+;", "pub const IND_BUILD: u64 = $build;" | Set-Content $up -NoNewline -Encoding utf8
+# read and write as UTF-8 without a BOM: Windows PowerShell 5's Get-Content / Set-Content would garble the file
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+$upPath = (Resolve-Path $up).Path
+$text = [System.IO.File]::ReadAllText($upPath, $utf8) -replace "pub const IND_BUILD: u64 = \d+;", "pub const IND_BUILD: u64 = $build;"
+[System.IO.File]::WriteAllText($upPath, $text, $utf8)
 
 Step "Checking"
 Run npx @("tsc", "--noEmit", "-p", ".")
