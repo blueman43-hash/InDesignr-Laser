@@ -81,6 +81,8 @@ export interface Prefs {
   workerName: string;
   /** what the laser was last set up for (a gift box), so a change asks the operator to set the jig and focus */
   indesignrLastSetup: string;
+  /** when a job is done, open the next job for the same box by itself (Roger, 2026-12-18: "Build 2 and 3") */
+  indesignrAutoNext: boolean;
 }
 
 /** How PiLight comes: the user's own settings, 2026-12-15 (not their two shortcuts; speedTime stays "auto", the same
@@ -124,6 +126,7 @@ export const DEFAULT_PREFS: Prefs = {
   laserName: "",
   workerName: "",
   indesignrLastSetup: "",
+  indesignrAutoNext: true,
 };
 
 const KEY = "pilight.prefs";

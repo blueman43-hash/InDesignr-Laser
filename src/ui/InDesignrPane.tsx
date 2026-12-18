@@ -5,7 +5,7 @@
 // name and who is working at it (one Save).
 import { useEffect, useState } from "react";
 import { usePrefs } from "../lib/prefs";
-import { configured, finish, openJob, printBench, refresh, saveSetup, useInd, watchQueue, type IndJob, applyGiftBoxSettings } from "../lib/indesignr";
+import { configured, dueState, finish, openJob, printBench, refresh, saveSetup, useInd, watchQueue, type IndJob, applyGiftBoxSettings } from "../lib/indesignr";
 import { useStore } from "../lib/store";
 
 const box: React.CSSProperties = { border: "1px solid var(--line)", borderRadius: 8, padding: "8px 10px", margin: "8px 0", background: "var(--panel)" };
@@ -17,6 +17,9 @@ const dateSaid = (d: string | null) => {
   const at = new Date(`${d}T12:00:00Z`);
   return "ship by " + at.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
 };
+/** late is red, due today amber (Roger, 2026-12-18: "Build 2 and 3") */
+const DUE_COLOR = { late: "var(--danger)", today: "#d97706" } as const;
+const DUE_BG = { late: "rgba(220, 38, 38, 0.10)", today: "rgba(217, 119, 6, 0.10)" } as const;
 const since = (at: number | null) => (at ? new Date(at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "");
 
 function Setup({ onDone }: { onDone: () => void }) {
@@ -25,6 +28,7 @@ function Setup({ onDone }: { onDone: () => void }) {
   const [key, setKey] = useState(p.indesignrKey);
   const [laser, setLaser] = useState(p.laserName);
   const [worker, setWorker] = useState(p.workerName);
+  const [autoNext, setAutoNext] = useState(p.indesignrAutoNext);
   const ready = url.trim() && key.trim() && laser.trim();
   return (
     <div style={box}>
@@ -46,13 +50,17 @@ function Setup({ onDone }: { onDone: () => void }) {
         Who is working here
         <input value={worker} onChange={(e) => setWorker(e.target.value)} placeholder="Your name" />
       </label>
+      <label style={{ display: "flex", gap: 6, alignItems: "center", margin: "4px 0 8px" }}>
+        <input type="checkbox" checked={autoNext} onChange={(e) => setAutoNext(e.target.checked)} />
+        <span>When a job is done, open the next one for the same box by itself</span>
+      </label>
       <div style={{ display: "flex", gap: 6 }}>
         <button
           className="btn go"
           disabled={!ready}
           title={ready ? "" : "Fill in the address, the key and the laser's name"}
           onClick={() => {
-            saveSetup({ url, key, laser, worker });
+            saveSetup({ url, key, laser, worker, autoNext });
             onDone();
           }}
         >
@@ -71,8 +79,9 @@ function Setup({ onDone }: { onDone: () => void }) {
 function JobLine({ j, mine, busy }: { j: IndJob; mine: boolean; busy: boolean }) {
   const p = usePrefs();
   const elsewhere = j.status === "working" && j.laser !== p.laserName;
+  const due = dueState(j.due);
   return (
-    <div style={row}>
+    <div style={due === "later" ? row : { ...row, borderLeft: `4px solid ${DUE_COLOR[due]}`, paddingLeft: 6, background: DUE_BG[due] }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <div>
           <b>{j.orderNumber}</b> <span className="muted-text">line {j.line} of {j.lines}</span>
@@ -81,11 +90,16 @@ function JobLine({ j, mine, busy }: { j: IndJob; mine: boolean; busy: boolean })
           {j.setupName} × {j.qty}
           {j.kind === "box" ? <span className="muted-text"> · for {j.glassName}</span> : null}
         </div>
-        <div className="muted-text">
-          {j.status === "working"
-            ? `Working: ${[j.laser, j.worker].filter(Boolean).join(", ")}${j.claimedAt ? ` since ${since(j.claimedAt)}` : ""}`
-            : `${dateSaid(j.due)} · ${j.customer}`}
-        </div>
+        {j.status === "working" ? (
+          <div className="muted-text">{`Working: ${[j.laser, j.worker].filter(Boolean).join(", ")}${j.claimedAt ? ` since ${since(j.claimedAt)}` : ""}`}</div>
+        ) : due === "later" ? (
+          <div className="muted-text">{`${dateSaid(j.due)} · ${j.customer}`}</div>
+        ) : (
+          <div style={{ fontSize: 12 }}>
+            <b style={{ color: DUE_COLOR[due] }}>{due === "late" ? "LATE" : "DUE TODAY"}</b>
+            <span className="muted-text">{` · ${dateSaid(j.due)} · ${j.customer}`}</span>
+          </div>
+        )}
       </div>
       {!mine && (
         <button className="btn small" disabled={busy} onClick={() => void openJob(j)} title={elsewhere ? "Someone else has this job: you will be asked first" : "Take this job and open it on the laser"}>

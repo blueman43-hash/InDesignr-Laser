@@ -111,8 +111,8 @@ export const missing = (): string[] => {
 };
 export const configured = () => missing().length === 0;
 
-export function saveSetup(s: { url: string; key: string; laser: string; worker: string }) {
-  setPrefs({ ...getPrefs(), indesignrUrl: s.url.trim(), indesignrKey: s.key.trim(), laserName: s.laser.trim(), workerName: s.worker.trim() });
+export function saveSetup(s: { url: string; key: string; laser: string; worker: string; autoNext: boolean }) {
+  setPrefs({ ...getPrefs(), indesignrUrl: s.url.trim(), indesignrKey: s.key.trim(), laserName: s.laser.trim(), workerName: s.worker.trim(), indesignrAutoNext: s.autoNext });
   void refresh();
 }
 
@@ -166,9 +166,23 @@ export function watchQueue(): () => void {
 
 const label = (j: IndJob) => `${j.orderNumber} line ${j.line}${j.kind === "box" ? " gift box" : ""}`;
 
+/** How a ship-by date stands today, on this PC's calendar: late, due today, or later. */
+export function dueState(due: string | null): "late" | "today" | "later" {
+  if (!due) return "later";
+  const d = new Date();
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const day = due.slice(0, 10);
+  return day < today ? "late" : day === today ? "today" : "later";
+}
+
+/** The next job for the same box, free for this laser: the queue is in setup order, then ship-by date. */
+function nextSameSetup(setup: string, after: number): IndJob | undefined {
+  return state.jobs.find((j) => j.id !== after && j.setup === setup && j.status === "open");
+}
+
 /** Open a job: warn about someone else's job and a change of setup, claim it, fetch its file, put it on
- *  the canvas of this (the connected) tab. */
-export async function openJob(j: IndJob): Promise<void> {
+ *  the canvas of this (the connected) tab. `before` goes at the front of the note (a job just done). */
+export async function openJob(j: IndJob, before = ""): Promise<void> {
   const me = who();
   if (!configured()) return toast(`Fill in ${missing().join(" and ")} in Setup first.`, "error");
   if (getState().progress?.running) return toast("A job is burning. Open the next one when it has finished.", "error");
@@ -208,6 +222,7 @@ export async function openJob(j: IndJob): Promise<void> {
     set({
       current: { job: { ...j, ...job }, tabId: getState().tabId, burned: 0 },
       note:
+        before +
         `Opened ${label(job)}: ${job.setupName}${job.qty > 1 ? ` × ${job.qty}` : ""}. Check it sits right on the box, then Frame and Start.` +
         (file.problems ? ` InDesignr noticed: ${file.problems}.` : ""),
     });
@@ -229,11 +244,15 @@ export async function finish(done: boolean): Promise<void> {
     await invoke("ind_finish", { server: me.server, key: me.key, id: cur.job.id, laser: me.laser, done });
     set({ current: null, note: done ? `${label(cur.job)} is done.` : `${label(cur.job)} is back in the queue.` });
   } catch (e) {
-    set({ note: msg(e) });
-  } finally {
-    set({ busy: null });
+    set({ note: msg(e), busy: null });
     await refresh();
+    return;
   }
+  set({ busy: null });
+  await refresh();
+  // the same box again: open it straight away, so a run of one box is load, Start, load, Start
+  const next = done && getPrefs().indesignrAutoNext ? nextSameSetup(cur.job.setup, cur.job.id) : undefined;
+  if (next && !getState().progress?.running) await openJob(next, `${label(cur.job)} is done. `);
 }
 
 export async function printBench(id: number): Promise<void> {
