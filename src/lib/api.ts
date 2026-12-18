@@ -15,7 +15,7 @@ export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in
 export interface McpInfo { running: boolean; port: number; exe: string; error: string | null }
 
 /** The newest release on GitHub, from `updater.rs`. */
-export interface UpdateInfo { current: string; latest: string; newer: boolean; notes: string; page: string; assetId: number | null; assetName: string | null; assetSize: number }
+export interface UpdateInfo { current: string; latest: string; newer: boolean; notes: string; page: string; assetId: number | null; assetName: string | null; assetSize: number; pilightLatest: string; pilightNewer: boolean }
 
 export const api = {
   updateCheck: () => invoke<UpdateInfo>("update_check"),

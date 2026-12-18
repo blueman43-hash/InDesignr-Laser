@@ -5,7 +5,7 @@
 // name and who is working at it (one Save).
 import { useEffect, useState } from "react";
 import { usePrefs } from "../lib/prefs";
-import { configured, finish, openJob, printBench, refresh, saveSetup, useInd, watchQueue, type IndJob } from "../lib/indesignr";
+import { configured, finish, openJob, printBench, refresh, saveSetup, useInd, watchQueue, type IndJob, applyGiftBoxSettings } from "../lib/indesignr";
 import { useStore } from "../lib/store";
 
 const box: React.CSSProperties = { border: "1px solid var(--line)", borderRadius: 8, padding: "8px 10px", margin: "8px 0", background: "var(--panel)" };
@@ -170,6 +170,15 @@ export function InDesignrPane() {
             ))}
           </div>
         ))}
+      </div>
+
+      <div style={{ marginTop: 16, paddingTop: 10, borderTop: "1px solid var(--line, #ddd)" }}>
+        <button className="btn small" onClick={applyGiftBoxSettings} title="Sets the selected layer to all three gift box passes, the same as the GBX templates in LightBurn">
+          Gift box settings on this layer
+        </button>
+        <div className="muted-text" style={{ marginTop: 4 }}>
+          For a box set up by hand. Jobs from InDesignr already bring these settings.
+        </div>
       </div>
     </div>
   );

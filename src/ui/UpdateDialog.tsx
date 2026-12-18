@@ -1,4 +1,4 @@
-// Help ▸ Check for Updates: the newest PiLight on GitHub, what's new in it, and Install and Restart.
+// Help ▸ Check for Updates: the newest InDesignr Laser on GitHub (blueman43-hash/InDesignr-Laser; updater.rs), what's new in it, and Install and Restart.
 // Releases are on the public website repo, so it needs no GitHub account (Rust: updater.rs).
 import { useEffect, useState } from "react";
 import { ask, message } from "@tauri-apps/plugin-dialog";
@@ -79,7 +79,7 @@ export function UpdateDialog() {
 
   const install = async () => {
     if (!info?.assetId || !info.assetName) return;
-    if (getState().dirty && !(await ask("PiLight restarts to update. Unsaved changes will be lost unless autosave has kept them. Update anyway?", { title: "Update PiLight", kind: "warning" }))) return;
+    if (getState().dirty && !(await ask("InDesignr Laser restarts to update. Unsaved changes will be lost unless autosave has kept them. Update anyway?", { title: "Update InDesignr Laser", kind: "warning" }))) return;
     setErr("");
     setBusy("downloading");
     try {
@@ -96,15 +96,15 @@ export function UpdateDialog() {
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && close()} onKeyDown={(e) => e.key === "Escape" && close()}>
       <div className="modal update-dialog" role="dialog" aria-label="Check for Updates">
         <header>
-          <h2>PiLight Updates</h2>
+          <h2>InDesignr Laser Updates</h2>
           <button className="icon-btn" onClick={close} disabled={busy === "downloading"}>✕</button>
         </header>
         <div className="update-body">
-          {busy === "checking" && <p>Looking for a newer PiLight…</p>}
-          {info && !busy && !info.newer && <p>You have the newest PiLight, version {info.current}.</p>}
+          {busy === "checking" && <p>Looking for a newer InDesignr Laser…</p>}
+          {info && !busy && !info.newer && <p>You have the newest InDesignr Laser, version {info.current}.</p>}
           {info?.newer && (
             <>
-              <p><b>PiLight {info.latest}</b> is out. You have {info.current}.</p>
+              <p><b>InDesignr Laser {info.latest}</b> is out. You have {info.current}.</p>
               {info.notes && <Markdown className="update-notes" text={info.notes} />}
               {linux && <p className="muted-text">Download the new Linux package from the release page.</p>}
             </>
@@ -113,9 +113,12 @@ export function UpdateDialog() {
             <div className="update-progress">
               <progress value={prog?.done ?? 0} max={prog?.total || info?.assetSize || 1} />
               <span className="muted-text">
-                {prog ? `${mb(prog.done)} of ${mb(prog.total || info?.assetSize || 0)}` : "Starting the download…"} · PiLight restarts when it's in place
+                {prog ? `${mb(prog.done)} of ${mb(prog.total || info?.assetSize || 0)}` : "Starting the download…"} · InDesignr Laser restarts when it's in place
               </span>
             </div>
+          )}
+          {info?.pilightNewer && !busy && (
+            <p className="muted-text">PiLight {info.pilightLatest} is out on GitHub. InDesignr Laser gets it once it's been brought in and a new InDesignr Laser is released.</p>
           )}
           {err && <p className="update-error">{err}</p>}
         </div>

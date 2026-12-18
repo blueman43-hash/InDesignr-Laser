@@ -14,8 +14,6 @@ import { LaserTabs } from "./ui/LaserTabs";
 import { nextTab } from "./lib/tabs";
 import { DockSidebar, FloatingPanes } from "./ui/Dock";
 import { Toolbars } from "./ui/Toolbars";
-import { DiscordButton } from "./ui/DiscordButton";
-import { CoffeeButton } from "./ui/CoffeeButton";
 import { MenuIcon } from "./ui/MenuIcon";
 import { PreferencesDialog } from "./ui/PreferencesDialog";
 import { ThemeEditor } from "./ui/ThemeEditor";
@@ -376,7 +374,8 @@ export default function App() {
   return (
     <div className="app">
       {/* the logo leads the first toolbar row (it doesn't move) */}
-      <Toolbars lead={<div className="brand brand-click" title={t("About PiLight")} onClick={() => setState({ aboutOpen: true })}><span className="brand-pi">Pi</span><span className="brand-light">Light</span></div>} trail={<><DiscordButton /><CoffeeButton /></>} />
+      {/* InDesignr: no Discord or coffee buttons at the top right (Roger, 2026-12-18); Help ▸ still links to PiLight */}
+      <Toolbars lead={<div className="brand brand-click" title={t("About PiLight")} onClick={() => setState({ aboutOpen: true })}><span className="brand-pi">Pi</span><span className="brand-light">Light</span></div>} />
 
       <div className="body">
         {view === "design" && (

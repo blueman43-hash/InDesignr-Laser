@@ -12,8 +12,16 @@ use tauri::{AppHandle, Emitter, Manager};
 
 type R<T> = Result<T, String>;
 
-/// The public repo with the website and the release files (until 2026-12-15 the private code repo, with a token).
-const REPO: &str = "stevemakeseverything/PiLight-site";
+/// InDesignr Laser's releases: PiLight with the InDesignr panel, built by the workshop. PiLight's own releases would
+/// install plain PiLight and lose the panel (Roger, 2026-12-18: "I still need to able to check and update based on
+/// github updates"; he chose a public repo on his GitHub account).
+const REPO: &str = "blueman43-hash/InDesignr-Laser";
+/// PiLight's own releases, only to say a newer PiLight is out (it reaches InDesignr Laser once it's been merged in).
+const UPSTREAM: &str = "stevemakeseverything/PiLight-site";
+/// InDesignr Laser's own build on top of PiLight's version: raise it for every release made from the same PiLight
+/// version (scripts/indesignr-release.ps1 does), set it back to 1 when PiLight's version changes. Tags read
+/// "v<PiLight version>-ind.<build>".
+pub const IND_BUILD: u64 = 1;
 
 fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new().timeout_connect(Duration::from_secs(10)).timeout_read(Duration::from_secs(60)).build()
@@ -28,7 +36,7 @@ fn github(url: &str, accept: &str) -> R<ureq::Response> {
         .call()
         .map_err(|e| match e {
             ureq::Error::Status(403 | 429, _) => "GitHub is limiting requests from this network right now. Try again in an hour.".to_string(),
-            ureq::Error::Status(404, _) => "GitHub found no PiLight release.".to_string(),
+            ureq::Error::Status(404, _) => "GitHub found no InDesignr Laser release.".to_string(),
             ureq::Error::Status(c, _) => format!("GitHub answered {c}."),
             e => format!("Couldn't reach GitHub: {e}"),
         })
@@ -38,6 +46,18 @@ fn github(url: &str, accept: &str) -> R<ureq::Response> {
 fn semver(v: &str) -> (u64, u64, u64) {
     let mut n = v.trim().trim_start_matches('v').split(|c: char| c == '.' || c == '-').map(|p| p.parse().unwrap_or(0));
     (n.next().unwrap_or(0), n.next().unwrap_or(0), n.next().unwrap_or(0))
+}
+
+/// "v0.29.1-ind.3" → (0, 29, 1, 3); a plain PiLight version is build 0
+fn ind_version(v: &str) -> (u64, u64, u64, u64) {
+    let (a, b, c) = semver(v);
+    let build = v.split("-ind.").nth(1).and_then(|t| t.trim().parse().ok()).unwrap_or(0);
+    (a, b, c, build)
+}
+
+/// This copy's InDesignr Laser version: PiLight's, and the InDesignr build
+pub fn ind_current(app: &AppHandle) -> String {
+    format!("{}-ind.{IND_BUILD}", app.package_info().version)
 }
 
 /// This system's installer in a release's assets.
@@ -66,6 +86,10 @@ pub struct UpdateInfo {
     asset_id: Option<u64>,
     asset_name: Option<String>,
     asset_size: u64,
+    /// PiLight's own newest version, and whether it's newer than the PiLight this copy is built on ("" if GitHub
+    /// didn't say)
+    pilight_latest: String,
+    pilight_newer: bool,
 }
 
 #[tauri::command]
@@ -75,7 +99,7 @@ pub async fn update_check(app: AppHandle) -> R<UpdateInfo> {
             .into_json()
             .map_err(|e| format!("Couldn't read GitHub's answer: {e}"))?;
         #[allow(unused_mut)]
-        let mut current = app.package_info().version.to_string();
+        let mut current = ind_current(&app);
         // debug builds can pretend to be older, to try the install: PILIGHT_UPDATE_AS=0.4.0
         #[cfg(debug_assertions)]
         if let Ok(v) = std::env::var("PILIGHT_UPDATE_AS") {
@@ -83,8 +107,17 @@ pub async fn update_check(app: AppHandle) -> R<UpdateInfo> {
         }
         let latest = rel["tag_name"].as_str().unwrap_or("").trim_start_matches('v').to_string();
         let asset = rel["assets"].as_array().and_then(|a| pick_asset(a));
+        // best effort: a newer PiLight is news, not a reason to fail the check
+        let pilight_latest = github(&format!("https://api.github.com/repos/{UPSTREAM}/releases/latest"), "application/vnd.github+json")
+            .ok()
+            .and_then(|r| r.into_json::<Value>().ok())
+            .and_then(|r| r["tag_name"].as_str().map(|t| t.trim_start_matches('v').to_string()))
+            .unwrap_or_default();
+        let pilight_newer = !pilight_latest.is_empty() && semver(&pilight_latest) > semver(&current);
         Ok(UpdateInfo {
-            newer: !latest.is_empty() && semver(&latest) > semver(&current),
+            newer: !latest.is_empty() && ind_version(&latest) > ind_version(&current),
+            pilight_latest,
+            pilight_newer,
             current,
             latest,
             notes: rel["body"].as_str().unwrap_or("").to_string(),
@@ -256,6 +289,14 @@ fn hand_over(_app: &AppHandle, _file: &std::path::Path) -> R<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ind_versions_compare() {
+        assert!(ind_version("v0.29.1-ind.2") > ind_version("0.29.1-ind.1"));
+        assert!(ind_version("0.30.0-ind.1") > ind_version("0.29.1-ind.9"));
+        assert_eq!(ind_version("0.29.1-ind.1"), (0, 29, 1, 1));
+        assert!(ind_version("0.29.1-ind.1") == ind_version("v0.29.1-ind.1"));
+    }
 
     #[test]
     fn versions_compare() {

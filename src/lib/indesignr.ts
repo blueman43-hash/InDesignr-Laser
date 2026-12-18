@@ -20,7 +20,9 @@ import { useSyncExternalStore } from "react";
 import { openLightBurnJob } from "./actions/lightburn";
 import { onJobEnd } from "./jobLog";
 import { getPrefs, setPrefs } from "./prefs";
-import { getState, toast } from "./store";
+import { getState, newId, toast, updateLayer } from "./store";
+import { splitKey, toSub } from "./subLayers";
+import type { Layer } from "./types";
 
 /** One open job, as InDesignr sends it (InDesignr src/core/laser.ts `LaserJob`). */
 export interface IndJob {
@@ -265,4 +267,28 @@ export function initInDesignr() {
     set({ current: { ...cur, burned } });
     void finish(true);
   });
+}
+
+// ---------------------------------------------------------------- the gift box setting, in one click
+
+/** Signature Glassware's gift box burn: LightBurn's C00 layer, all three passes (Roger's photos of LightBurn 1.4.04,
+ *  2026-12-18; the same as the GBX templates in InDesignr). Box jobs from InDesignr bring it with them; this is for
+ *  a box set up by hand in PiLight. The three passes are also in the Material Library as "Gift box". */
+export const GIFT_BOX: [Partial<Layer>, Partial<Layer>, Partial<Layer>] = [
+  { mode: "fill", speed: 1000, powerMax: 17, frequencyKhz: 80, interval: 0.025, scanAngle: 45, passes: 1, bidir: false, crosshatch: false, overscan: 0, overscanPct: undefined },
+  { mode: "fill", speed: 1500, powerMax: 10, frequencyKhz: 80, interval: 0.025, scanAngle: 45, passes: 1, bidir: true, crosshatch: false, overscan: 0, overscanPct: undefined },
+  { mode: "line", speed: 800, powerMax: 10, frequencyKhz: 80, passes: 1 },
+];
+
+/** Gives the selected layer (or the layer of the selected sub-layer) the gift box burn: its own settings are the
+ *  first pass, and its sub-layers become the other two. */
+export function applyGiftBoxSettings() {
+  const st = getState();
+  const [lid] = splitKey(st.activeLayerId);
+  const layer = st.doc.layers.find((l) => l.id === lid);
+  if (!layer) return toast("Choose a layer first, in the Layers pane.");
+  const first = { ...layer, ...GIFT_BOX[0], material: undefined, cut: undefined };
+  const subs = GIFT_BOX.slice(1).map((s, i) => ({ ...toSub({ ...first, ...s, subs: undefined }), id: newId("S"), name: `Sub-layer ${i + 1}`, enabled: true }));
+  updateLayer(layer.id, { ...GIFT_BOX[0], material: undefined, subs });
+  toast(`${layer.name} now has the gift box settings: 1000 mm/s 17%, then 1500 mm/s 10%, then the outline at 800 mm/s 10%.`);
 }

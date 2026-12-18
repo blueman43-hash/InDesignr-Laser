@@ -37,7 +37,7 @@ export interface Prefs {
   /** "Laser automatically connects" (Laser Settings ▸ Features; one setting for every laser): connect to the last
    * laser when PiLight starts, and to a laser as soon as it's picked in the Laser pane */
   autoConnect: boolean;
-  /** look for a newer PiLight on GitHub when it starts */
+  /** look for a newer InDesignr Laser on GitHub when it starts */
   checkUpdatesOnStart: boolean;
   /** AI assistants (Claude…) may work in PiLight over MCP; they can never start the laser */
   mcpEnabled: boolean;
@@ -103,7 +103,7 @@ export const DEFAULT_PREFS: Prefs = {
   lightburnKeys: false,
   welcomeEveryLaunch: false,
   autoConnect: false,
-  checkUpdatesOnStart: false, // InDesignr's build: PiLight's own updates would replace it
+  checkUpdatesOnStart: true, // looks at InDesignr Laser's own releases (updater.rs), not PiLight's
   mcpEnabled: false,
   mcpAllowMotion: false,
   showGrid: true,
